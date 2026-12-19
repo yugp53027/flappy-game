@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>Flappy Bird</title>
+<meta name="claude:search" content="A simple Flappy Bird style game. Tap or press space to flap the bird through gaps between green pipes and score points. Bright sky-blue look, works on phone and desktop.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#4ec0ca;--fg:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#2a6f76;--fg:#fff}}
+:root[data-theme="dark"]{--bg:#2a6f76;--fg:#fff}
+html,body{height:100%;margin:0}
+body{background:var(--bg);display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+canvas{max-width:100%;max-height:100%;background:#70c5ce;border-radius:8px}
+</style>
+</head>
+<body>
+<canvas id="c" width="320" height="480"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const W=320,H=480,G=130,PW=52;
+let bird,pipes,score,best=0,state,frame;
+try{best=+localStorage.getItem('fb_best')||0}catch(e){}
+function reset(){bird={y:200,v:0};pipes=[];score=0;frame=0;state='ready'}
+function flap(){
+  if(state==='over'){reset();return}
+  if(state==='ready')state='play';
+  bird.v=-6.2;
+}
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();flap()}});
+c.addEventListener('pointerdown',e=>{e.preventDefault();flap()});
+function end(){
+  state='over';
+  if(score>best){best=score;try{localStorage.setItem('fb_best',best)}catch(e){}}
+}
+function update(){
+  if(state==='ready'){bird.y=200+Math.sin(frame/10)*8;frame++;return}
+  if(state!=='play')return;
+  frame++;
+  bird.v+=0.35;bird.y+=bird.v;
+  if(frame%90===1)pipes.push({x:W,top:60+Math.random()*(H-G-160),done:false});
+  pipes.forEach(p=>p.x-=2.2);
+  pipes=pipes.filter(p=>p.x>-PW);
+  for(const p of pipes){
+    if(60+12>p.x&&60-12<p.x+PW&&(bird.y-12<p.top||bird.y+12>p.top+G))end();
+    if(!p.done&&p.x+PW<60){p.done=true;score++}
+  }
+  if(bird.y>H-40||bird.y<0)end();
+}
+function draw(){
+  x.fillStyle='#70c5ce';x.fillRect(0,0,W,H);
+  x.fillStyle='#fff';
+  [[40,80],[200,130],[120,50]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,16,0,7);x.arc(a+18,b+4,13,0,7);x.arc(a-16,b+4,12,0,7);x.fill()});
+  pipes.forEach(p=>{
+    x.fillStyle='#4caf50';
+    x.fillRect(p.x,0,PW,p.top);
+    x.fillRect(p.x,p.top+G,PW,H);
+    x.fillStyle='#2e7d32';
+    x.fillRect(p.x-4,p.top-20,PW+8,20);
+    x.fillRect(p.x-4,p.top+G,PW+8,20);
+  });
+  x.fillStyle='#ded895';x.fillRect(0,H-40,W,40);
+  x.fillStyle='#8bc34a';x.fillRect(0,H-40,W,8);
+  x.save();x.translate(60,bird.y);x.rotate(Math.max(-0.5,Math.min(1.2,bird.v/10)));
+  x.fillStyle='#ffd400';x.beginPath();x.arc(0,0,13,0,7);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.arc(5,-4,4,0,7);x.fill();
+  x.fillStyle='#000';x.beginPath();x.arc(6,-4,2,0,7);x.fill();
+  x.fillStyle='#ff7043';x.fillRect(10,0,9,5);
+  x.restore();
+  x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=4;x.textAlign='center';
+  x.font='bold 40px system-ui';
+  x.strokeText(score,W/2,60);x.fillText(score,W/2,60);
+  x.font='bold 20px system-ui';
+  if(state==='ready'){x.strokeText('Tap to start',W/2,300);x.fillText('Tap to start',W/2,300)}
+  if(state==='over'){
+    x.font='bold 32px system-ui';
+    x.strokeText('Game Over',W/2,230);x.fillText('Game Over',W/2,230);
+    x.font='bold 18px system-ui';
+    const t='Best: '+best+'  •  Tap to retry';
+    x.strokeText(t,W/2,265);x.fillText(t,W/2,265);
+  }
+}
+function loop(){update();draw();requestAnimationFrame(loop)}
+reset();loop();
+</script>
+</body>
+</html>
